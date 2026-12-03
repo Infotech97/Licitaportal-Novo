@@ -1,0 +1,141 @@
+{
+  "job": {
+    "id": "c6526f52-2f74-44e9-b86e-a9cd508cd878",
+    "uf": "AM",
+    "data_inicial": "2025-12-01",
+    "data_final": "2025-12-01",
+    "status": "sucesso",
+    "modalidade_codigo": 13,
+    "paginas_processadas": 13,
+    "registros_lidos": 67,
+    "registros_novos": 67,
+    "registros_atualizados": 0,
+    "erro": null,
+    "iniciado_em": "2026-12-03 15:42:09.332337+00:00",
+    "finalizado_em": "2026-12-03 15:48:21.513499+00:00"
+  },
+  "pages": [
+    {
+      "modalidade": 1,
+      "pagina": 1,
+      "registros": 0,
+      "duracao_ms": "0.00142199996844283"
+    },
+    {
+      "modalidade": 2,
+      "pagina": 1,
+      "registros": 0,
+      "duracao_ms": "0.00177199990503141"
+    },
+    {
+      "modalidade": 3,
+      "pagina": 1,
+      "registros": 0,
+      "duracao_ms": "0.00128199997107004"
+    },
+    {
+      "modalidade": 4,
+      "pagina": 1,
+      "registros": 4,
+      "duracao_ms": "82.0972720000555"
+    },
+    {
+      "modalidade": 5,
+      "pagina": 1,
+      "registros": 0,
+      "duracao_ms": "0.0012920000926897"
+    },
+    {
+      "modalidade": 6,
+      "pagina": 1,
+      "registros": 30,
+      "duracao_ms": "31.7149180000342"
+    },
+    {
+      "modalidade": 7,
+      "pagina": 1,
+      "registros": 2,
+      "duracao_ms": "18.6963630000037"
+    },
+    {
+      "modalidade": 8,
+      "pagina": 1,
+      "registros": 20,
+      "duracao_ms": "40.9151659999907"
+    },
+    {
+      "modalidade": 9,
+      "pagina": 1,
+      "registros": 10,
+      "duracao_ms": "45.630578999976"
+    },
+    {
+      "modalidade": 10,
+      "pagina": 1,
+      "registros": 0,
+      "duracao_ms": "0.00101099999483267"
+    },
+    {
+      "modalidade": 11,
+      "pagina": 1,
+      "registros": 0,
+      "duracao_ms": "0.00152200004777114"
+    },
+    {
+      "modalidade": 12,
+      "pagina": 1,
+      "registros": 1,
+      "duracao_ms": "18.5289769999599"
+    },
+    {
+      "modalidade": 13,
+      "pagina": 1,
+      "registros": 0,
+      "duracao_ms": "0.00134200013235386"
+    }
+  ],
+  "database_rows": 67,
+  "distinct_pncp_ids": 67,
+  "explain_uf": "Limit  (cost=0.14..9.60 rows=20 width=194) (actual time=0.012..0.023 rows=20 loops=1)\n  Buffers: shared hit=22\n  ->  Index Scan using ix_licitacoes_uf_publicacao on licitacoes  (cost=0.14..31.81 rows=67 width=194) (actual time=0.011..0.021 rows=20 loops=1)\n        Index Cond: (uf = 'AM'::bpchar)\n        Buffers: shared hit=22\nPlanning:\n  Buffers: shared hit=137\nPlanning Time: 0.256 ms\nExecution Time: 0.031 ms",
+  "sample_records": [
+    {
+      "numero_controle_pncp": "00091652000189-1-000344/2025",
+      "objeto": "Fosfato de Potássio PA",
+      "municipio_nome": "Manaus",
+      "valor_total_estimado": "202.2",
+      "data_publicacao": "2025-12-01",
+      "link_pncp": "https://pncp.gov.br/app/editais/00091652000189/2025/344"
+    },
+    {
+      "numero_controle_pncp": "00394429000100-1-003737/2025",
+      "objeto": "Contratação de empresa especializada na prestação, de forma contínua, de Serviço de Vigilância Patrimonial Desarmada, 12x36,  executados com regime de dedicação exclusiva de mão de obra, na Estação de Controle do Espaço Aéreo de Altamira, Benevides,  Outeiro, Marabá, Viseu e Belém pertencentes ao Quarto Centro Integrado de Defesa Aérea e Controle do Tráfego Aéreo (CINDACTA IV).",
+      "municipio_nome": "Manaus",
+      "valor_total_estimado": "4294885.44",
+      "data_publicacao": "2025-12-01",
+      "link_pncp": "https://pncp.gov.br/app/editais/00394429000100/2025/3737"
+    },
+    {
+      "numero_controle_pncp": "00394452000103-1-000434/2026",
+      "objeto": "serviço de manutenção de ar-condicionado",
+      "municipio_nome": "Barcelos",
+      "valor_total_estimado": "3600.0",
+      "data_publicacao": "2025-12-01",
+      "link_pncp": "https://pncp.gov.br/app/editais/00394452000103/2026/434"
+    }
+  ],
+  "second_job": {
+    "id": "17893df2-0215-433b-a0f2-8a50042bf317",
+    "uf": "AM",
+    "data_inicial": "2025-12-01",
+    "data_final": "2025-12-01",
+    "status": "sucesso",
+    "modalidade_codigo": 13,
+    "paginas_processadas": 13,
+    "registros_lidos": 67,
+    "registros_novos": 0,
+    "registros_atualizados": 0,
+    "erro": null,
+    "iniciado_em": "2026-12-03T15:48:32.704737+00:00",
+    "finalizado_em": "2026-12-03T15:53:40.145719+00:00"
+  }
+}

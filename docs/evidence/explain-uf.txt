@@ -1,0 +1,17 @@
+-- Captured 2026-12-03 after ANALYZE licitacoes; PostgreSQL16, 67 real AM rows
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, objeto, data_publicacao
+FROM licitacoes
+WHERE uf = 'AM'
+ORDER BY data_publicacao DESC, id DESC
+LIMIT 20;
+
+Limit  (cost=0.14..9.60 rows=20 width=194) (actual time=0.012..0.023 rows=20 loops=1)
+  Buffers: shared hit=22
+  ->  Index Scan using ix_licitacoes_uf_publicacao on licitacoes  (cost=0.14..31.81 rows=67 width=194) (actual time=0.011..0.021 rows=20 loops=1)
+        Index Cond: (uf = 'AM'::bpchar)
+        Buffers: shared hit=22
+Planning:
+  Buffers: shared hit=137
+Planning Time: 0.256 ms
+Execution Time: 0.031 ms
