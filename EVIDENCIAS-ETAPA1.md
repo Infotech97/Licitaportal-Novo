@@ -209,6 +209,24 @@ Critério implementado: sucesso para a UF configurada há menos de 26 horas. Sem
 - Quatro serviços ativos: Postgres/backend/ingestor saudáveis; frontend respondeu HTTP 200. Proxy `/api` do Vite retornou o status real do backend.
 - Build padrão dentro do Cloud encontrou CA do proxy ausente. Build com segredo BuildKit e mount de CA funcionou sem desabilitar TLS. STATUS.md registra como reproduzir e a pendência de reinício das imagens finais.
 
-## Limite descoberto na revisão (não corrigido)
+## Limite descoberto na revisão (histórico; corrigido no fechamento)
 
 A revisão parcial encontrou possibilidade de sucesso parcial silencioso se uma página posterior retornar 204 ou se a página final estiver vazia, porque o teste de término precede a validação de página vazia. Os 17 testes passando não cobrem essa sequência; não usar o resultado da suite como prova de que ela está tratada. Ver STATUS.md para reprodução e pendência. Não foram alterados código nem serviços depois da ordem de parar.
+
+
+## Fechamento — 03/12/2026
+
+Base confirmada por `git log -1`: c3aed5e3ca516a0f0a6afb2fecc20e39c9b978f7. Antes da limpeza, leitura no banco principal confirmou 67 linhas / 67 controles PNCP distintos.
+
+Regressão reproduzida com Postgres 16 dedicado e respostas HTTP simuladas, reutilizando objeto do snapshot real e introduzindo NULL e duplicatas controladas. Contra ingestion.py de c3aed5e, `TEST_POSTGRES=1 DATABASE_URL=.../licitaportal_test PYTHONPATH=backend .venv/bin/python -m pytest backend/tests/test_pagination.py -q` resultou em **3 failed, 5 passed**: HTTP 204 posterior, página final vazia e total reduzido marcavam sucesso indevido. Saída completa em [regressao-antes.txt](docs/evidence/fechamento-etapa1/regressao-antes.txt).
+
+Correção retém o total de páginas observado por modalidade, rejeita divergências e páginas vazias após anunciar resultados antes de persistir a página inválida. Preserva páginas já confirmadas, registra erro e libera lock. Primeira consulta sem resultados/204 continua válida. Duas páginas completas terminam sem pedir terceira. NULL permanece NULL e controles duplicados não criam novas linhas.
+
+Ordenação/OFFSET: consultas SQL no banco dedicado com objetos do snapshot e valores controlados 0,0,1,1,NULL,NULL. Asc e desc, desempate UUID na mesma direção, NULLS LAST, LIMIT 2 e offsets 0–7 (antes, sobre e após fronteiras e total). São testes do contrato SQL; não há endpoint de busca implementado nesta etapa.
+
+Suite completa: `DATABASE_URL=postgresql+psycopg://licitaportal:licitaportal-local@localhost:5433/licitaportal_test TEST_POSTGRES=1 PYTHONPATH=backend .venv/bin/python -m pytest -q`: **25 passed, 1 warning, zero skipped**. Warning histórico Starlette/TestClient. Saída em [testes.txt](docs/evidence/fechamento-etapa1/testes.txt). `docker compose exec -T frontend npm run build` passou TypeScript e Vite. Alembic 003/head, municípios 5.571 e modalidades 13 confirmados após recriação.
+
+`docker compose down -v` executado por autorização explícita desta sessão. `docker compose up --build -d` falhou por CA do proxy (CERTIFICATE_VERIFY_FAILED no pip). Build e subida concluídos com segredo BuildKit de CA e override temporário, mantendo TLS. Recorrência e reprodução documentadas em AGENTS.md. Nenhum certificado/token versionado. Quatro serviços recriados; backend e frontend HTTP 200. Banco vazio inicialmente: ingestor HTTP 503/healthy false e `/api/ingestao/status` refletiu `healthy:false`, sem jobs. Ingestão real iniciada pelo endpoint administrativo, não por inserção artificial de sucesso.
+
+
+Smoke final: job `82432d64-d915-4071-aa2d-2018e5232cde`, AM/01-12-2025, 13 modalidades/páginas, 67 lidos/novos e zero atualizados, sucesso sem erro em 251,947s. Banco reconstruído: 67 linhas/67 controles distintos. Health interno 200/healthy true e backend refletiu healthy true, mesmo timestamp de sucesso, executando 0. Respostas inicial/final em [docker-smoke.txt](docs/evidence/fechamento-etapa1/docker-smoke.txt). Imagens backend `ed37696fff10`, ingestor `3f46abfb9f20`, frontend `3af79ef2366d`; fonte ingestion.py nos dois containers corresponde ao SHA-256 local `43002eb76f4b611e17213de1a9df1d0b7c9ecc37b91b734188f013d8ffb6ec18`. Etapa 1 fechada; Etapa 2 não iniciada. Scheduler por relógio e reprodução fora do proxy continuam não testados.

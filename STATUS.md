@@ -1,4 +1,19 @@
-# Estado preservado — Licitaportal
+# Estado da Etapa 1 — Licitaportal
+
+## Etapa 1 FECHADA — 03/12/2026 (Manaus)
+
+Fechamento limitado à base e ingestão de uma UF; Etapa 2 não iniciada. Base desta sessão confirmada em `git log -1`: c3aed5e3ca516a0f0a6afb2fecc20e39c9b978f7.
+
+- Paginação corrigida: expectativa de páginas preservada por modalidade; 204/vazia posterior, total divergente e resultados além do total encerram o job com erro, sem promover sucesso parcial nem persistir a página inválida. Páginas já confirmadas são preservadas e o lock é liberado.
+- Regressão contra o código anterior: **3 failed, 5 passed**, confirmando sucesso indevido nos casos 204 posterior, final vazia e total reduzido. Suite corrigida completa: **25 passed, 1 warning, nenhum skipped**, com Postgres 16 dedicado. NULL e duplicatas cobertos; consultas SQL asc/desc, desempate UUID, NULLS LAST e offsets 0–7 nas fronteiras cobertos. Isso não implementa a API de busca futura.
+- `docker compose down -v` executado conforme autorização, descartando o volume antigo. `docker compose up --build -d` tentou o build padrão e encontrou novamente CA ausente do proxy. Build/subida final passou com segredo BuildKit e mount de CA, TLS habilitado; recorrência documentada em AGENTS.md. Quatro serviços recriados, imagens finais confirmadas pelo SHA-256 do fonte no backend e ingestor: `43002eb76f4b611e17213de1a9df1d0b7c9ecc37b91b734188f013d8ffb6ec18`.
+- Banco vazio: `/health` do ingestor 503 e backend `healthy:false`. Após ingestão real AM/01-12-2025 via backend, job `82432d64-d915-4071-aa2d-2018e5232cde` concluiu **sucesso**, 13 páginas, 67 lidos/67 novos/0 atualizados, 67 controles únicos, sem erro. Duração 251,947s; término 03/12/2026 12:29:33 Manaus (16:29:33 UTC). Ingestor `/health` **200/healthy:true**; backend `/api/ingestao/status` refletiu o mesmo sucesso, zero execuções ativas.
+- Alembic 003/head, 5.571 municípios e 13 modalidades confirmados após recriação; frontend HTTP 200 e build TypeScript/Vite passou; backend `/health` 200. Scheduler continua opt-in/desativado, sem prova de disparo por relógio; ambiente sem proxy ainda não testado. Esses limites não são cobertos pela validação de imagens no Cloud.
+
+Evidências atuais: [regressão antes](docs/evidence/fechamento-etapa1/regressao-antes.txt), [suite final](docs/evidence/fechamento-etapa1/testes.txt), [smoke Docker](docs/evidence/fechamento-etapa1/docker-smoke.txt), detalhes em EVIDENCIAS-ETAPA1.md. O restante deste arquivo preserva o histórico anterior; suas pendências de paginação/reinício foram superadas por este fechamento. Nenhum bloco da Etapa 2 foi executado.
+
+## Histórico de preservação
+
 
 Data: 03/12/2026 (Manaus). Implementação interrompida por solicitação do usuário. Esta preservação só cria documentação e registra o código já existente; não acrescenta funcionalidade.
 
@@ -14,7 +29,7 @@ Data: 03/12/2026 (Manaus). Implementação interrompida por solicitação do usu
 - 17 testes passaram com Postgres real, sem skipped, e um warning de depreciação do TestClient. Build frontend passou. Comandos e nomes em EVIDENCIAS-ETAPA1.md.
 - Base Git anterior: 2b2d2cd5d31fa308a92b46a5c988dbf8797d8c4c (Initial commit). Não havia commit de implementação antes desta preservação. O commit que contém este arquivo preserva o trabalho; obter seu hash por `git log -1 --format='%H %s'`. Nenhum push foi solicitado.
 
-## Pendente da Etapa 1
+## Pendências registradas na preservação (ver fechamento e limites acima)
 
 - **Correção importante pendente (revisão independente):** em backend/app/ingestion.py, fetch_page transforma HTTP 204 em data=[]/totalPaginas=0; run_ingestion verifica fim da paginação antes de rejeitar página vazia. Se a página 1 anunciar duas páginas e a página 2 retornar 204 (ou página final vazia), o job pode marcar sucesso apesar de coleta incompleta e atualizar health indevidamente. Não corrigido nesta preservação. Próxima sessão deve manter a expectativa de páginas observada, rejeitar encerramento vazio/inconsistente após resultados, registrar erro e incluir teste de regressão antes de fechar Etapa 1. Os dois recortes reais preservados não apresentaram esse caso.
 - Revisão independente parcial, interrompida por ordem do usuário. Um achado confirmado acima; não afirmar revisão completa ou ausência de outros defeitos.
@@ -23,9 +38,9 @@ Data: 03/12/2026 (Manaus). Implementação interrompida por solicitação do usu
 - Reprodução em uma máquina nova sem proxy Cloud ainda não foi executada. Builds e serviços nesta instância foram verificados com adaptação local de confiança TLS.
 - Submeter resultados ao usuário antes de qualquer avanço de etapa. Não declarar toda a Fase 1 do portal pronta: busca e interface funcional continuam futuras.
 
-## Bloqueio funcional conhecido
+## Bloqueio funcional histórico (corrigido nesta sessão)
 
-O encerramento silencioso de paginação descrito acima impede declarar Etapa 1 integralmente encerrada. Não iniciar os blocos da Etapa 2 antes de resolver essa pendência e validar o container final com autorização na nova sessão. As evidências históricas de 17 testes passando continuam verdadeiras, mas não cobrem esse cenário específico.
+Na preservação, o encerramento silencioso de paginação impedia declarar Etapa 1 encerrada; foi corrigido nesta sessão. Não iniciar os blocos da Etapa 2 antes de resolver essa pendência e validar o container final com autorização na nova sessão. As evidências históricas de 17 testes passando continuam verdadeiras, mas não cobrem esse cenário específico.
 
 ## Não iniciado
 

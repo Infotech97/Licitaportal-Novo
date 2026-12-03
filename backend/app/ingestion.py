@@ -162,6 +162,7 @@ async def run_ingestion(job_id, uf, start, end, lock_connection):
         async with httpx.AsyncClient() as client:
             for modality in modalities:
                 page = 1
+                expected_pages = None
                 while True:
                     payload = await fetch_page(
                         client,
@@ -174,6 +175,18 @@ async def run_ingestion(job_id, uf, start, end, lock_connection):
                             "dataFinal": end.strftime("%Y%m%d"),
                         },
                     )
+                    total_pages = payload["totalPaginas"]
+                    if total_pages < 0 or total_pages > 10000:
+                        raise ValueError("Total de páginas fora do limite operacional")
+                    if expected_pages is None:
+                        expected_pages = total_pages
+                    elif total_pages != expected_pages:
+                        raise ValueError("Total de páginas inconsistente com o informado anteriormente")
+                    if not payload["data"]:
+                        if page != 1 or total_pages > 1:
+                            raise ValueError("Página vazia antes de completar as páginas informadas")
+                    elif total_pages < page:
+                        raise ValueError("Página com resultados além do total informado")
                     rows = [normalize(x) for x in payload["data"]]
                     if any(r["uf"] != uf for r in rows):
                         raise ValueError("PNCP retornou UF divergente")
@@ -215,7 +228,7 @@ async def run_ingestion(job_id, uf, start, end, lock_connection):
                             )
                         )
                     )
-                    if page >= payload["totalPaginas"]:
+                    if page >= expected_pages:
                         break
                     if not rows:
                         raise ValueError("Página vazia antes do fim informado")

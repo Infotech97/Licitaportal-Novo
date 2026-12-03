@@ -1,0 +1,9 @@
+INITIAL 200 {"ingestor":{"healthy":false,"ultima_atualizacao":null,"executando":0,"uf":"AM"},"por_uf":[]}
+ACCEPTED {'job_id': '82432d64-d915-4071-aa2d-2018e5232cde', 'status_url': '/api/ingestao/jobs/82432d64-d915-4071-aa2d-2018e5232cde'}
+FINAL {"id": "82432d64-d915-4071-aa2d-2018e5232cde", "uf": "AM", "data_inicial": "2025-12-01", "data_final": "2025-12-01", "status": "sucesso", "modalidade_codigo": 13, "paginas_processadas": 13, "registros_lidos": 67, "registros_novos": 67, "registros_atualizados": 0, "erro": null, "iniciado_em": "2026-12-03T16:25:21.295003+00:00", "finalizado_em": "2026-12-03T16:29:33.241771+00:00"}
+STATUS {"ingestor":{"healthy":true,"ultima_atualizacao":"2026-12-03T16:29:33.241771+00:00","executando":0,"uf":"AM"},"por_uf":[{"uf":"AM","status":"sucesso","erro":null,"iniciado_em":"2026-12-03T16:25:21.295003+00:00","finalizado_em":"2026-12-03T16:29:33.241771+00:00"}]}
+NAME                           IMAGE                        COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+licitaportal-novo-backend-1    licitaportal-novo-backend    "sh -c 'alembic upgr…"   backend    5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:8004->8000/tcp, [::]:8004->8000/tcp
+licitaportal-novo-frontend-1   licitaportal-novo-frontend   "docker-entrypoint.s…"   frontend   5 minutes ago   Up 5 minutes             0.0.0.0:5173->5173/tcp, [::]:5173->5173/tcp
+licitaportal-novo-ingestor-1   licitaportal-novo-ingestor   "uvicorn app.ingesto…"   ingestor   5 minutes ago   Up 5 minutes (healthy)   
+licitaportal-novo-postgres-1   postgres:16                  "docker-entrypoint.s…"   postgres   5 minutes ago   Up 5 minutes (healthy)   127.0.0.1:5433->5432/tcp

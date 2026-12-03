@@ -61,7 +61,14 @@ Integração exige banco migrado dedicado e DATABASE_URL apontando para ele; ver
 
 ## Pendência prioritária da revisão
 
-Antes de encerrar Etapa 1, tratar 204/página vazia após páginas anunciadas: hoje pode resultar em sucesso parcial silencioso e health incorreto. Não está corrigido; os 17 testes atuais não cobrem esse caso. Ver STATUS.md. Este registro não é autorização para retomar implementação na sessão de preservação.
+Correção aplicada nesta sessão de fechamento: cada modalidade mantém o total de páginas inicialmente observado. Total divergente, página posterior vazia/204 ou dados além do total causam erro antes do upsert; resultados já confirmados permanecem. Regressão em backend/tests/test_pagination.py, Postgres real e HTTP simulado. Consulta SQL de OFFSET/ordenação é somente teste de contrato; a API de busca não foi implementada.
+
+## Proxy Cloud — recorrência no fechamento
+
+Em 03/12/2026, após `docker compose down -v`, `docker compose up --build -d` voltou a falhar no pip por `SSLCertVerificationError: self-signed certificate in certificate chain` ao acessar PyPI. Não é ausência da versão FastAPI: o erro de resolução sucede a falha TLS. Build validado com Dockerfiles temporários em `/tmp/licitaportal-{backend,frontend}.Dockerfile`, segredo BuildKit `proxy_ca` apontando ao bundle `/etc/ssl/certs/ca-certificates.crt` e override `/tmp/licitaportal-cloud-compose.yml`. Backend/ingestor usam `PIP_CERT`, frontend `NODE_EXTRA_CA_CERTS` no passo de instalação; ingestor monta bundle read-only e define `SSL_CERT_FILE` em runtime. Executar `docker compose -f docker-compose.yml -f /tmp/licitaportal-cloud-compose.yml up --build -d`. Override inclui `build.dockerfile` e `build.secrets: [proxy_ca]` para os três serviços compilados, e segredo top-level apontando ao bundle. TLS permaneceu habilitado; nenhum certificado/token foi versionado. Arquivos temporários precisam ser recriados se desaparecerem; receita-base em STATUS.md.
+
+Para probes internas via HTTPX no shell do container, usar `trust_env=False` (endereços Docker internos não passam pelo proxy externo); a comunicação backend→ingestor já usa essa configuração. Não alterar proxy/TLS do cliente PNCP.
+
 
 ## Forma de trabalhar
 

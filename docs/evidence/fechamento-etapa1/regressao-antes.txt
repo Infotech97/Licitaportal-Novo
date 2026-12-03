@@ -1,0 +1,145 @@
+FFF.....                                                                 [100%]
+=================================== FAILURES ===================================
+________________________ test_pagination_contract[204] _________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fcedade89b0>
+ending = '204'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('ending', ['204', 'empty_final', 'shrunk', 'empty_first', 'valid', 'no_results'])
+    async def test_pagination_contract(monkeypatch, ending):
+        job = uuid.uuid4()
+        key = 'pagination-' + str(job)
+        calls = []
+        conn = engine.connect()
+        conn.execute(text('SELECT pg_advisory_lock(:k)'), {'k': LOCK + 4})
+        monkeypatch.setattr('app.ingestion.LOCK', LOCK + 4)
+        with engine.begin() as c:
+            c.execute(text("INSERT INTO ingestao_log(id,uf,data_inicial,data_final,status) VALUES (:id,'ZZ','2025-12-01','2025-12-01','executando')"), {'id': job})
+        source = json.loads((Path(__file__).resolve().parents[2] / 'docs/evidence/licitacoes-am-2025-12-01.json').read_text())[0]
+        item = {'numeroControlePNCP': key, 'objetoCompra': source['objeto'], 'unidadeOrgao': {'ufSigla': 'ZZ'}, 'modalidadeId': 6, 'dataPublicacaoPncp': '2025-12-01', 'valorTotalEstimado': None}
+    
+        async def get(self, url, *, params, **kwargs):
+            page = params['pagina']
+            calls.append((params['codigoModalidadeContratacao'], page))
+            if ending == 'no_results' or (page == 2 and ending == '204'):
+                return httpx.Response(204, request=httpx.Request('GET', url))
+            rows = [item, item]
+            total = 2
+            if ending == 'empty_first' or (page == 2 and ending == 'empty_final'):
+                rows = []
+            if page == 2 and ending == 'shrunk':
+                total = 1
+            return httpx.Response(200, json={'data': rows, 'totalPaginas': total}, request=httpx.Request('GET', url))
+    
+        monkeypatch.setattr(httpx.AsyncClient, 'get', get)
+        try:
+            await run_ingestion(job, 'ZZ', date(2025, 12, 1), date(2025, 12, 1), conn)
+            with engine.connect() as c:
+                result = c.execute(text('SELECT status,erro FROM ingestao_log WHERE id=:id'), {'id': job}).one()
+                expected = 'sucesso' if ending in ('valid', 'no_results') else 'erro'
+>               assert result.status == expected, result
+E               AssertionError: ('sucesso', None)
+E               assert 'sucesso' == 'erro'
+E                 
+E                 - erro
+E                 + sucesso
+
+backend/tests/test_pagination.py:50: AssertionError
+____________________ test_pagination_contract[empty_final] _____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fceda58b230>
+ending = 'empty_final'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('ending', ['204', 'empty_final', 'shrunk', 'empty_first', 'valid', 'no_results'])
+    async def test_pagination_contract(monkeypatch, ending):
+        job = uuid.uuid4()
+        key = 'pagination-' + str(job)
+        calls = []
+        conn = engine.connect()
+        conn.execute(text('SELECT pg_advisory_lock(:k)'), {'k': LOCK + 4})
+        monkeypatch.setattr('app.ingestion.LOCK', LOCK + 4)
+        with engine.begin() as c:
+            c.execute(text("INSERT INTO ingestao_log(id,uf,data_inicial,data_final,status) VALUES (:id,'ZZ','2025-12-01','2025-12-01','executando')"), {'id': job})
+        source = json.loads((Path(__file__).resolve().parents[2] / 'docs/evidence/licitacoes-am-2025-12-01.json').read_text())[0]
+        item = {'numeroControlePNCP': key, 'objetoCompra': source['objeto'], 'unidadeOrgao': {'ufSigla': 'ZZ'}, 'modalidadeId': 6, 'dataPublicacaoPncp': '2025-12-01', 'valorTotalEstimado': None}
+    
+        async def get(self, url, *, params, **kwargs):
+            page = params['pagina']
+            calls.append((params['codigoModalidadeContratacao'], page))
+            if ending == 'no_results' or (page == 2 and ending == '204'):
+                return httpx.Response(204, request=httpx.Request('GET', url))
+            rows = [item, item]
+            total = 2
+            if ending == 'empty_first' or (page == 2 and ending == 'empty_final'):
+                rows = []
+            if page == 2 and ending == 'shrunk':
+                total = 1
+            return httpx.Response(200, json={'data': rows, 'totalPaginas': total}, request=httpx.Request('GET', url))
+    
+        monkeypatch.setattr(httpx.AsyncClient, 'get', get)
+        try:
+            await run_ingestion(job, 'ZZ', date(2025, 12, 1), date(2025, 12, 1), conn)
+            with engine.connect() as c:
+                result = c.execute(text('SELECT status,erro FROM ingestao_log WHERE id=:id'), {'id': job}).one()
+                expected = 'sucesso' if ending in ('valid', 'no_results') else 'erro'
+>               assert result.status == expected, result
+E               AssertionError: ('sucesso', None)
+E               assert 'sucesso' == 'erro'
+E                 
+E                 - erro
+E                 + sucesso
+
+backend/tests/test_pagination.py:50: AssertionError
+_______________________ test_pagination_contract[shrunk] _______________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fceda122390>
+ending = 'shrunk'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('ending', ['204', 'empty_final', 'shrunk', 'empty_first', 'valid', 'no_results'])
+    async def test_pagination_contract(monkeypatch, ending):
+        job = uuid.uuid4()
+        key = 'pagination-' + str(job)
+        calls = []
+        conn = engine.connect()
+        conn.execute(text('SELECT pg_advisory_lock(:k)'), {'k': LOCK + 4})
+        monkeypatch.setattr('app.ingestion.LOCK', LOCK + 4)
+        with engine.begin() as c:
+            c.execute(text("INSERT INTO ingestao_log(id,uf,data_inicial,data_final,status) VALUES (:id,'ZZ','2025-12-01','2025-12-01','executando')"), {'id': job})
+        source = json.loads((Path(__file__).resolve().parents[2] / 'docs/evidence/licitacoes-am-2025-12-01.json').read_text())[0]
+        item = {'numeroControlePNCP': key, 'objetoCompra': source['objeto'], 'unidadeOrgao': {'ufSigla': 'ZZ'}, 'modalidadeId': 6, 'dataPublicacaoPncp': '2025-12-01', 'valorTotalEstimado': None}
+    
+        async def get(self, url, *, params, **kwargs):
+            page = params['pagina']
+            calls.append((params['codigoModalidadeContratacao'], page))
+            if ending == 'no_results' or (page == 2 and ending == '204'):
+                return httpx.Response(204, request=httpx.Request('GET', url))
+            rows = [item, item]
+            total = 2
+            if ending == 'empty_first' or (page == 2 and ending == 'empty_final'):
+                rows = []
+            if page == 2 and ending == 'shrunk':
+                total = 1
+            return httpx.Response(200, json={'data': rows, 'totalPaginas': total}, request=httpx.Request('GET', url))
+    
+        monkeypatch.setattr(httpx.AsyncClient, 'get', get)
+        try:
+            await run_ingestion(job, 'ZZ', date(2025, 12, 1), date(2025, 12, 1), conn)
+            with engine.connect() as c:
+                result = c.execute(text('SELECT status,erro FROM ingestao_log WHERE id=:id'), {'id': job}).one()
+                expected = 'sucesso' if ending in ('valid', 'no_results') else 'erro'
+>               assert result.status == expected, result
+E               AssertionError: ('sucesso', None)
+E               assert 'sucesso' == 'erro'
+E                 
+E                 - erro
+E                 + sucesso
+
+backend/tests/test_pagination.py:50: AssertionError
+=========================== short test summary info ============================
+FAILED backend/tests/test_pagination.py::test_pagination_contract[204] - Asse...
+FAILED backend/tests/test_pagination.py::test_pagination_contract[empty_final]
+FAILED backend/tests/test_pagination.py::test_pagination_contract[shrunk] - A...
+3 failed, 5 passed in 2.09s
