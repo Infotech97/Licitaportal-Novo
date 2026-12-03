@@ -5,5 +5,5 @@ STATUS {"ingestor":{"healthy":true,"ultima_atualizacao":"2026-12-03T16:29:33.241
 NAME                           IMAGE                        COMMAND                  SERVICE    CREATED         STATUS                   PORTS
 licitaportal-novo-backend-1    licitaportal-novo-backend    "sh -c 'alembic upgr…"   backend    5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:8004->8000/tcp, [::]:8004->8000/tcp
 licitaportal-novo-frontend-1   licitaportal-novo-frontend   "docker-entrypoint.s…"   frontend   5 minutes ago   Up 5 minutes             0.0.0.0:5173->5173/tcp, [::]:5173->5173/tcp
-licitaportal-novo-ingestor-1   licitaportal-novo-ingestor   "uvicorn app.ingesto…"   ingestor   5 minutes ago   Up 5 minutes (healthy)   
+licitaportal-novo-ingestor-1   licitaportal-novo-ingestor   "uvicorn app.ingesto…"   ingestor   5 minutes ago   Up 5 minutes (healthy)
 licitaportal-novo-postgres-1   postgres:16                  "docker-entrypoint.s…"   postgres   5 minutes ago   Up 5 minutes (healthy)   127.0.0.1:5433->5432/tcp
