@@ -75,3 +75,22 @@ def test_advisory_lock_session_excludes_other_session():
             ).scalar()
         finally:
             a.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": LOCK})
+
+
+def test_snapshot_67_repeat_preserves_ids_and_nulls():
+    import json
+    from pathlib import Path
+    snapshot = json.loads((Path(__file__).resolve().parents[2] / 'docs/evidence/licitacoes-am-2025-12-01.json').read_text())
+    prefix = 'snapshot-' + str(uuid.uuid4())
+    rows = [dict(numero_controle_pncp=prefix + '-' + str(i), objeto=r['objeto'], uf='AM', modalidade_codigo=r['modalidade_codigo'], data_publicacao=date.fromisoformat(r['data_publicacao']), valor_total_estimado=Decimal(r['valor_total_estimado']) if r['valor_total_estimado'] is not None else None) for i, r in enumerate(snapshot)]
+    try:
+        assert len(rows) == 67
+        assert upsert_page(rows)[:2] == (67, 0)
+        with engine.connect() as c:
+            before = c.execute(text('SELECT id,numero_controle_pncp,valor_total_estimado FROM licitacoes WHERE numero_controle_pncp LIKE :p ORDER BY numero_controle_pncp'), {'p': prefix + '%'}).all()
+        assert upsert_page(rows)[:2] == (0, 0)
+        with engine.connect() as c:
+            assert c.execute(text('SELECT id,numero_controle_pncp,valor_total_estimado FROM licitacoes WHERE numero_controle_pncp LIKE :p ORDER BY numero_controle_pncp'), {'p': prefix + '%'}).all() == before
+    finally:
+        with engine.begin() as c:
+            c.execute(text('DELETE FROM licitacoes WHERE numero_controle_pncp LIKE :p'), {'p': prefix + '%'})

@@ -73,3 +73,7 @@ Para probes internas via HTTPX no shell do container, usar `trust_env=False` (en
 ## Forma de trabalhar
 
 Novas migrations depois de 003: não reescrever migrations já aplicadas. Separar cliente de fonte, persistência e rotas ao ampliar o sistema. Testes devem verificar comportamento, inclusive falhas e concorrência, não apenas estrutura. Registrar comandos e saída real; distinguir teste passado, skipped e não executado. Não iniciar Etapa 2 automaticamente nem adicionar auth de usuário para resolver acesso administrativo.
+
+## Etapa 2 — Bloco 1
+
+Bloco 1 autorizado e implementado em sessão posterior: migrations 004 (tentativas) e 005 (alertas, vínculos, ações, controle de envio). Não reescrever 001–003. `app/tasks.py` captura tentativas via ContextVar durante ingestão; `app/admin/alerts.py` detecta erros definitivos por job; `app/admin/notifications.py` envia digest SMTP e reprocessa pendências por CLI. Os dois últimos compartilham advisory lock transacional para não perder ocorrências durante envio. Grupo de notificação é fonte/erro, entre UFs, conforme instrução atual; alerta permanece fonte/UF/erro. Sem dashboard, Retry administrativo, auditoria obrigatória ou circuit breaker. Ver README para env SMTP e limites de entrega; nunca configurar destinatário real em testes. Use banco dedicado e sink SMTP local/mocks.

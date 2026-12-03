@@ -14,6 +14,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.db import engine
 from app.ingestion import LOCK, run_ingestion
+from app.tasks import reconcile_interrupted
 
 UFS = set(
     "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split()
@@ -38,6 +39,7 @@ def accept_job(uf: str, start: date, end: date) -> dict[str, str]:
                     "UPDATE ingestao_log SET status='interrompida',erro='Execução anterior interrompida',finalizado_em=now() WHERE status='executando'"
                 )
             )
+            reconcile_interrupted(c)
             c.execute(
                 text(
                     "INSERT INTO ingestao_log(id,uf,data_inicial,data_final,status) VALUES (:id,:uf,:start,:end,'executando')"
@@ -90,6 +92,7 @@ async def lifespan(app):
                             "UPDATE ingestao_log SET status='interrompida',erro='Processo reiniciado',finalizado_em=now() WHERE status='executando'"
                         )
                     )
+                    reconcile_interrupted(w)
             finally:
                 c.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": LOCK})
     yield

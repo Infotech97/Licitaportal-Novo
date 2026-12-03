@@ -24,6 +24,13 @@ services:
       SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-false}
       INGEST_HOUR: ${INGEST_HOUR:-3}
       INGEST_TIMEZONE: ${INGEST_TIMEZONE:-America/Manaus}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_TO: ${SMTP_TO:-}
+      SMTP_TLS: ${SMTP_TLS:-starttls}
     ports: ["8004:8000"]
     depends_on:
       postgres: {condition: service_healthy}

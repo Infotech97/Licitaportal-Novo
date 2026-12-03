@@ -66,3 +66,38 @@ Prova real: UF **AM**, publicações de **01/12/2025**, todas as **13 modalidade
 - [Execução e tempos por página](docs/evidence/ingestion-am.json).
 - [EXPLAIN ANALYZE por UF](docs/evidence/explain-uf.txt): `Index Scan using ix_licitacoes_uf_publicacao`, 20 registros, 0,031ms de execução na amostra de 67 registros. Isso não comprova desempenho em escala; o planner pode preferir scan sequencial em outras amostras pequenas.
 - [Benchmark com 50 registros reais](docs/evidence/benchmark50.json), banco isolado: 107,021ms para inserir 50 registros com trigger/índices, 17,656ms para repetição idempotente. Abaixo do limite de 2s; não foi necessário upsert em duas fases. Fonte: primeira página de AM/modalidade 6 no período 01–05/12/2025 (86 resultados totais, duas páginas); apenas essa página foi usada no benchmark, sem misturar com os 67 registros da prova principal.
+
+## Etapa 2 — Bloco 1: confiabilidade e alertas administrativos
+
+Migrations novas 004/005 adicionam `ingestao_tarefas` (uma linha por tentativa de página), `alertas_admin`, `alertas_tarefas`, `acoes_admin` e `notificacao_grupos`. As migrations 001–003 não mudam. No boot, o backend aplica `alembic upgrade head`; instalações existentes devem reconstruir backend e ingestor para usar o código novo.
+
+Cada tarefa registra job, fonte PNCP, UF, modalidade, página, tentativa, estado, timestamps, erro classificado, HTTP status, próxima tentativa e request/response JSON. Corpos são preservados sem truncamento; cabeçalhos de autorização, tokens, cookies e chaves são removidos antes da persistência. Falhas definitivas geram alertas ao final do job; retries que recuperam e consultas vazias válidas não geram alertas. Alertas preservam fonte/UF/erro, contagem e vínculos com tarefas; detectar novamente a mesma tarefa não aumenta a contagem.
+
+Notificações `warning`/`critical` agrupam alertas pendentes por fonte e erro, reunindo todas as UFs disponíveis no momento do envio. A chave de e-mail omite UF por decisão do Bloco 1; alertas individuais continuam separados por UF. Uma janela móvel de 3.600 segundos após o último envio bem-sucedido suprime novos envios do mesmo grupo. Ocorrências suprimidas permanecem pendentes. A próxima finalização de ingestão ou o comando abaixo reavalia a janela; este bloco não introduz worker de fila ou dashboard.
+
+Configure em `.env` (não versionar credenciais): `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TO` (aceita lista separada por vírgulas), `SMTP_TLS=starttls` (ou `ssl` na porta 465). STARTTLS/SSL verificam CA e hostname; não há fallback para texto puro. `plain` é uma opção explícita para o sink local de testes, sem credenciais. SMTP ausente ou falho deixa `status_notificacao='falha_envio'`, incrementa tentativas e registra o resultado em `acoes_admin`. Nenhuma falha de e-mail transforma um job de ingestão em sucesso ou apaga seus alertas.
+
+Para reprocessar notificações pendentes/falhas após ajustar SMTP, respeitando a mesma janela:
+
+```sh
+docker compose exec ingestor python -m app.admin.notifications
+```
+
+A reserva usa lock transacional do Postgres, mantido durante o envio com timeout SMTP de 10s por operação. Consumidores concorrentes não enviam o mesmo grupo simultaneamente. SMTP não fornece idempotência ponta a ponta: queda após aceite SMTP e antes do commit pode gerar duplicação numa recuperação. “Notificado” significa aceito pelo servidor SMTP, não entrega confirmada na caixa postal. Falhas de detecção são registradas no log; tarefas persistidas permitem reexecutar `detect_alerts(job_id)` sem duplicar ocorrências. Não há retry administrativo HTTP/UI neste bloco.
+
+Testes com Postgres dedicado migrado:
+
+```sh
+DATABASE_URL=postgresql+psycopg://licitaportal:licitaportal-local@localhost:5433/licitaportal_test .venv/bin/alembic -c backend/alembic.ini upgrade head
+DATABASE_URL=postgresql+psycopg://licitaportal:licitaportal-local@localhost:5433/licitaportal_test TEST_POSTGRES=1 PYTHONPATH=backend .venv/bin/python -m pytest -q
+```
+
+SMTP local opcional, sem relay ou e-mails externos:
+
+```sh
+docker compose -p licitaportal-bloco1-test -f docker-compose.test.yml up -d
+# Host 127.0.0.1:1025, SMTP_TLS=plain, sem usuário/senha; somente destinatários example.test.
+docker compose -p licitaportal-bloco1-test -f docker-compose.test.yml down
+```
+
+O teste unitário de agrupamento usa mock; a suite também testa SMTP em socket local, falha_envio/recuperação no Postgres, fronteira da hora e consumidores concorrentes. Dashboard/Admin (Bloco 2) não foi implementado.

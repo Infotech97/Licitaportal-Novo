@@ -1,0 +1,63 @@
+FF...                                                                    [100%]
+=================================== FAILURES ===================================
+__________________ test_retry_trace_complete_body_and_secrets __________________
+
+job = UUID('1e6d1be6-6424-475a-8412-b52e6d94514f')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff2d5d41520>
+
+    @pytest.mark.asyncio
+    async def test_retry_trace_complete_body_and_secrets(job, monkeypatch):
+        from app.ingestion import fetch_page
+        trace = PageTrace(job, 'ZZ', 6, 1, {'pagina': 1}, 'https://pncp.gov.br/api/test')
+        token = current_trace.set(trace)
+        requests = []
+        async def no_wait(*args):
+            pass
+        monkeypatch.setattr('app.ingestion.asyncio.sleep', no_wait)
+        def handler(request):
+            requests.append(request)
+            if len(requests) == 1:
+                return httpx.Response(429, headers={'Retry-After': '2', 'Set-Cookie': 'private'}, json={'reason': 'slow'})
+            return httpx.Response(200, json={'data': [], 'totalPaginas': 1, 'tail': 'x' * 20000})
+        try:
+            async with httpx.AsyncClient(transport=httpx.MockTransport(handler), headers={'Authorization': 'private', 'X-Api-Key': 'private', 'Cookie': 'private'}) as client:
+                await fetch_page(client, {'pagina': 1})
+            trace.finish('sucesso')
+            with engine.connect() as c:
+                rows = c.execute(text('SELECT * FROM ingestao_tarefas WHERE job_id=:id ORDER BY tentativa'), {'id': job}).mappings().all()
+>           assert len(rows) == 2
+E           AssertionError: assert 1 == 2
+E            +  where 1 = len([{'id': UUID('a50b0ce2-c50b-4c8e-bda6-d53fcae7f0cd'), 'job_id': UUID('1e6d1be6-6424-475a-8412-b52e6d94514f'), 'fonte':...': {'url': 'https://pncp.gov.br/api/test', 'method': 'GET', 'params': {'pagina': 1}, 'headers': {}}, 'response': None}])
+
+backend/tests/test_tasks.py:47: AssertionError
+_____________ test_ingestion_finalizer_detects_invalid_second_page _____________
+
+job = UUID('11a4e378-d702-43c6-9102-a5e5c29ba95f')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff2d5913bc0>
+
+    @pytest.mark.asyncio
+    async def test_ingestion_finalizer_detects_invalid_second_page(job, monkeypatch):
+        monkeypatch.setattr('app.ingestion.LOCK', LOCK + 10)
+        conn = engine.connect()
+        conn.execute(text('SELECT pg_advisory_lock(:k)'), {'k': LOCK + 10})
+        def response(self, url, *, params, **kwargs):
+            if params['pagina'] == 2:
+                return httpx.Response(204, request=httpx.Request('GET', url))
+            return httpx.Response(200, request=httpx.Request('GET', url), json={'totalPaginas': 2, 'data': [{'numeroControlePNCP': str(job), 'objetoCompra': 'Teste', 'unidadeOrgao': {'ufSigla': 'ZZ'}, 'modalidadeId': 6, 'dataPublicacaoPncp': '2025-01-01'}]})
+        async def get(*args, **kwargs):
+            return response(*args, **kwargs)
+        monkeypatch.setattr(httpx.AsyncClient, 'get', get)
+        await run_ingestion(job, 'ZZ', date(2025, 1, 1), date(2025, 1, 1), conn)
+        with engine.connect() as c:
+            tasks = c.execute(text('SELECT pagina,estado FROM ingestao_tarefas WHERE job_id=:id ORDER BY pagina'), {'id': job}).all()
+>           assert tasks == [(1, 'sucesso'), (2, 'erro')]
+E           AssertionError: assert [] == [(1, 'sucesso'), (2, 'erro')]
+E
+E             Right contains 2 more items, first extra item: (1, 'sucesso')
+E             Use -v to get more diff
+
+backend/tests/test_tasks.py:73: AssertionError
+=========================== short test summary info ============================
+FAILED backend/tests/test_tasks.py::test_retry_trace_complete_body_and_secrets
+FAILED backend/tests/test_tasks.py::test_ingestion_finalizer_detects_invalid_second_page
+2 failed, 3 passed in 0.76s

@@ -1,0 +1,8 @@
+# Standalone test SMTP sink: no external mail is sent.
+services:
+  smtp:
+    image: python:3.12-slim
+    command: python -u /smtp_stub.py
+    ports: ["127.0.0.1:1025:1025"]
+    volumes:
+      - ./backend/tests/fixtures/smtp_stub.py:/smtp_stub.py:ro

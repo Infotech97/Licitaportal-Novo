@@ -1,5 +1,8 @@
 # Backlog da Etapa 2 — operação administrativa
 
+**Atualização de execução — 03/12/2026:** Bloco 1 (1A–1C) concluído na sessão iniciada em 6f935e1; evidências e limites em STATUS.md. A instrução atual agrupa notificações entre UFs por fonte/erro; alertas individuais continuam por fonte/UF/erro. Bloco 2 e posteriores não iniciados. Os parágrafos de preservação abaixo descrevem o estado histórico, anterior ao fechamento da Etapa 1 e a esta implementação.
+
+
 Ordem definida pelo usuário em 03/12/2026, após pedir interrupção da implementação. **Nada abaixo foi implementado nesta sessão.** Cada bloco tem estimativa máxima de um dia de trabalho; se não couber, subdividir preservando ordem e aceite. Não executar comandos deste backlog como se os arquivos já existissem: são comandos de verificação a criar junto com cada bloco. Ler STATUS.md e resolver o fechamento pendente da Etapa 1 antes de iniciar, mediante autorização: erro de paginação204/vazia identificado na revisão, regressão correspondente, reinício e smoke das imagens finais. Não foi corrigido nesta sessão.
 
 Esta Etapa 2 é operacional (alertas de ingestão para administradores), diferente dos futuros alertas de oportunidades para usuários. A ordem anterior de expansão de UFs não autoriza ultrapassar a ordem abaixo. Busca pública, filtros e motor de oportunidades permanecem fora destes blocos.
@@ -8,7 +11,7 @@ Base ausente importante: hoje existem ingestao_log/ingestao_paginas; **não exis
 
 Convenções de verificação futura: comandos Python executados na raiz, venv instalado; `DATABASE_URL` deve apontar para Postgres 16 de teste, migrado. `TEST_POSTGRES=1` habilita integração. Testes de frontend usam Vitest e de navegador Playwright, que ainda precisam ser adicionados nos blocos correspondentes. Todos os cenários externos automatizados usarão servidores simulados; provas reais serão registradas separadamente.
 
-## 1. Alertas — tabelas, detecção e SMTP
+## 1. Alertas — tabelas, detecção e SMTP (concluído: 1A–1C)
 
 ### 1A — Tarefas rastreáveis e classificação de falhas (até 1 dia)
 

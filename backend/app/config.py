@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings
 
 
@@ -11,6 +13,14 @@ class Settings(BaseSettings):
     ingest_hour: int = 3
     ingest_timezone: str = "America/Manaus"
     scheduler_enabled: bool = False
+
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_to: str = ""
+    smtp_tls: Literal["starttls", "ssl", "plain"] = "starttls"
 
 
 settings = Settings()

@@ -14,6 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.config import settings
 from app.db import engine, table
+from app.tasks import PageTrace, current_trace, error_type
 
 LOCK = 74201937
 logger = logging.getLogger("ingestion")
@@ -64,18 +65,23 @@ def normalize(item: dict) -> dict:
 
 
 async def fetch_page(client: httpx.AsyncClient, params: dict) -> dict:
+    trace = current_trace.get()
     for attempt in range(3):
+        if trace:
+            trace.start(attempt + 1)
         try:
+            if trace:
+                trace.request_headers(getattr(client, 'headers', {}))
             response = await client.get(
                 settings.pncp_base_url + "/contratacoes/publicacao",
                 params=params,
                 timeout=60,
             )
+            if trace:
+                trace.response(response)
             if response.status_code == 204:
                 return {"data": [], "totalPaginas": 0}
             if response.status_code == 429 or response.status_code >= 500:
-                if attempt == 2:
-                    response.raise_for_status()
                 header = response.headers.get("Retry-After")
                 if header:
                     try:
@@ -90,6 +96,10 @@ async def fetch_page(client: httpx.AsyncClient, params: dict) -> dict:
                         )
                 else:
                     delay = 2**attempt + random.random()
+                if trace:
+                    trace.finish('retry', 'rate_limit' if response.status_code == 429 else 'upstream_5xx', delay)
+                if attempt == 2:
+                    response.raise_for_status()
                 if delay > 120:
                     raise RuntimeError(
                         "Retry-After excede limite operacional; tente mais tarde"
@@ -105,7 +115,13 @@ async def fetch_page(client: httpx.AsyncClient, params: dict) -> dict:
             ):
                 raise ValueError("Resposta PNCP inválida")
             return payload
-        except (httpx.TimeoutException, httpx.NetworkError):
+        except (httpx.TimeoutException, httpx.NetworkError) as exc:
+            if trace:
+                try:
+                    trace.request_headers(exc.request.headers)
+                except RuntimeError:
+                    pass
+                trace.finish('erro' if attempt == 2 else 'retry', error_type(exc), None if attempt == 2 else 2**attempt)
             if attempt == 2:
                 raise
             await asyncio.sleep(2**attempt + random.random())
@@ -152,6 +168,7 @@ async def run_ingestion(job_id, uf, start, end, lock_connection):
     begin = time.monotonic()
     status = "erro"
     error = None
+    trace = None
     try:
         with engine.connect() as c:
             modalities = list(
@@ -164,17 +181,20 @@ async def run_ingestion(job_id, uf, start, end, lock_connection):
                 page = 1
                 expected_pages = None
                 while True:
-                    payload = await fetch_page(
-                        client,
-                        {
-                            "uf": uf,
-                            "codigoModalidadeContratacao": modality,
-                            "pagina": page,
-                            "tamanhoPagina": 50,
-                            "dataInicial": start.strftime("%Y%m%d"),
-                            "dataFinal": end.strftime("%Y%m%d"),
-                        },
-                    )
+                    params = {
+                        "uf": uf, "codigoModalidadeContratacao": modality,
+                        "pagina": page, "tamanhoPagina": 50,
+                        "dataInicial": start.strftime("%Y%m%d"),
+                        "dataFinal": end.strftime("%Y%m%d"),
+                    }
+                    trace = None
+                    trace = PageTrace(job_id, uf, modality, page, params,
+                                      settings.pncp_base_url + "/contratacoes/publicacao")
+                    token = current_trace.set(trace)
+                    try:
+                        payload = await fetch_page(client, params)
+                    finally:
+                        current_trace.reset(token)
                     total_pages = payload["totalPaginas"]
                     if total_pages < 0 or total_pages > 10000:
                         raise ValueError("Total de páginas fora do limite operacional")
@@ -228,6 +248,8 @@ async def run_ingestion(job_id, uf, start, end, lock_connection):
                             )
                         )
                     )
+                    trace.finish('sucesso')
+                    trace = None
                     if page >= expected_pages:
                         break
                     if not rows:
@@ -239,8 +261,15 @@ async def run_ingestion(job_id, uf, start, end, lock_connection):
     except asyncio.CancelledError:
         status = "interrompida"
         error = "Processo encerrado antes da conclusão"
+        if trace:
+            trace.finish('interrompida')
         raise
     except Exception as exc:
+        if trace:
+            kind = error_type(exc)
+            if isinstance(exc, RuntimeError) and str(exc).startswith('Retry-After'):
+                kind = 'rate_limit' if trace.last_status == 429 else 'upstream_5xx'
+            trace.finish('erro', kind)
         error = f"{type(exc).__name__}: {str(exc)[:500]}"
     finally:
         try:
@@ -271,3 +300,13 @@ async def run_ingestion(job_id, uf, start, end, lock_connection):
                 )
             )
         )
+
+        if status != 'interrompida':
+            try:
+                from app.admin.alerts import detect_alerts
+                from app.admin.notifications import notify_pending
+
+                await asyncio.to_thread(detect_alerts, job_id)
+                await asyncio.to_thread(notify_pending)
+            except Exception:
+                logger.exception("Falha ao processar alertas; tarefas preservadas para reprocessamento")

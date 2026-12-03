@@ -1,0 +1,60 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+___________________ test_timeout_keeps_safe_request_headers ____________________
+
+job = UUID('0fb9ab38-790d-46a6-bd4c-ebd0a1996501')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9c69be2780>
+
+    @pytest.mark.asyncio
+    async def test_timeout_keeps_safe_request_headers(job, monkeypatch):
+        from app.ingestion import fetch_page
+        trace = PageTrace(job, 'ZZ', 6, 1, {'pagina': 1}, 'https://pncp.gov.br/api/test')
+        token = current_trace.set(trace)
+        async def no_wait(*args):
+            pass
+        monkeypatch.setattr('app.ingestion.asyncio.sleep', no_wait)
+        def timeout(request):
+            raise httpx.ReadTimeout('timeout', request=request)
+        try:
+            async with httpx.AsyncClient(transport=httpx.MockTransport(timeout), headers={'X-Correlation-Id': 'trace-123', 'Authorization': 'secret'}) as client:
+                with pytest.raises(httpx.ReadTimeout):
+                    await fetch_page(client, {'pagina': 1})
+            with engine.connect() as c:
+                rows = c.execute(text('SELECT request FROM ingestao_tarefas WHERE job_id=:id'), {'id': job}).scalars().all()
+            assert len(rows) == 3
+>           assert all(r['headers'].get('x-correlation-id') == 'trace-123' for r in rows)
+E           assert False
+E            +  where False = all(<generator object test_timeout_keeps_safe_request_headers.<locals>.<genexpr> at 0x7f9c69bdb370>)
+
+backend/tests/test_tasks.py:151: AssertionError
+_____________________ test_restart_reconciles_pending_task _____________________
+
+job = UUID('829580a5-47ce-49d4-a8e9-cee2e2e5682e')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f9c69706b70>
+
+    def test_restart_reconciles_pending_task(job, monkeypatch):
+        from app.ingestor import app
+        from fastapi.testclient import TestClient
+        trace = PageTrace(job, 'ZZ', 6, 1, {'pagina': 1}, 'https://pncp.gov.br/api/test')
+        monkeypatch.setattr('app.ingestor.LOCK', LOCK + 14)
+        monkeypatch.setattr('app.ingestor.settings.scheduler_enabled', False)
+        with TestClient(app):
+            pass
+        with engine.connect() as c:
+>           assert c.execute(text('SELECT estado FROM ingestao_tarefas WHERE id=:id'), {'id': trace.id}).scalar() == 'interrompida'
+E           AssertionError: assert 'executando' == 'interrompida'
+E
+E             - interrompida
+E             + executando
+
+backend/tests/test_tasks.py:166: AssertionError
+=============================== warnings summary ===============================
+backend/tests/test_tasks.py::test_restart_reconciles_pending_task
+  /workspace/Licitaportal-Novo/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED backend/tests/test_tasks.py::test_timeout_keeps_safe_request_headers
+FAILED backend/tests/test_tasks.py::test_restart_reconciles_pending_task - As...
+2 failed, 1 warning in 0.53s

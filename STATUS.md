@@ -1,4 +1,21 @@
-# Estado da Etapa 1 — Licitaportal
+# Estado do projeto — Licitaportal
+
+## Etapa 2 — Bloco 1 CONCLUÍDO — 03/12/2026 (Manaus)
+
+Sessão iniciada com `git pull origin main` como primeiro comando executado. Base confirmada: `6f935e17a3b6bee1cc0d556d343e269bb6b995d0`. Escopo executado: somente 1A–1C do TODO-ETAPA2.md, conforme autorização atual. Bloco 2 (Dashboard Admin) não iniciado.
+
+- [x] Migrations 004/005: tarefas por job/fonte/UF/modalidade/página/tentativa, alertas, vínculos idempotentes tarefa→alerta, ações e controle de grupos SMTP. Migrações 001–003 intactas.
+- [x] Captura HTTP completa de corpo JSON, inclusive campo final de 20KB, status, headers seguros e Retry-After/próxima tentativa. Authorization/tokens/cookies/chaves removidos; classificação rate_limit, timeout, rede, upstream_5xx, resposta_invalida, requisicao_4xx (e interno para falha local). 204 inicial válido é sucesso, página posterior inconsistente continua erro.
+- [x] Finalizador da ingestão varre tarefas com erro definitivo; retries recuperados não geram alerta. Reprocessar a mesma tarefa não duplica; mesma fonte/UF/erro agrega contagem. Reinício reconcilia tarefas pendentes com jobs interrompidos sob o lock de ingestão.
+- [x] Warning/critical enviados por SMTP configurável por .env/Compose, STARTTLS/SSL com verificação de certificado, sem fallback inseguro. Falha SMTP/configuração ausente mantém `status_notificacao='falha_envio'`, tentativas e ação persistidas; reprocessamento via CLI preserva alerta.
+- [x] Anti-fadiga: digest por fonte/erro reunindo UFs, conforme pedido atual (a chave de alerta mantém UF). Reserva transacional e janela móvel de 1h desde o envio bem-sucedido. Pendências suprimidas aguardam próxima finalização de ingestão ou CLI; não foi criado worker/dashboard.
+- [x] Aceite: teste unitário de 3 UFs → exatamente um e-mail mock; integração de SMTP indisponível → falha_envio no Postgres; recuperação; concorrência; limite 3599/3600s. SMTP em socket local e sink Compose testados sem destinatários externos: um digest de três UFs aceito.
+- [x] Suite completa: **45 passed, 1 warning, zero skipped**, Postgres 16 dedicado, comando `DATABASE_URL=.../licitaportal_test TEST_POSTGRES=1 PYTHONPATH=backend .venv/bin/python -m pytest -q`. Warning histórico Starlette/TestClient. Snapshot de 67 registros repetido sem alterar IDs/valores nem duplicar.
+- [x] Backend/ingestor reconstruídos e reiniciados com CA por segredo/mount, TLS mantido; revisão 005/head no Compose, health backend 200 e ingestor healthy. Banco principal manteve 67 registros/67 controles únicos; nenhuma nova ingestão externa nesta sessão.
+- [x] Upgrade 003→005 em banco efêmero carregado com snapshot: 67 IDs/controles/valores preservados. Revisão independente encontrou 3 defeitos (503 com Retry-After longo, headers no timeout, tarefas após reinício); todos reproduzidos por testes falhando e corrigidos, suite verde.
+
+Evidências em `docs/evidence/etapa2-bloco1/`: saída da suite, regressões de integração/revisão, migration e SMTP local. Plano/decisões em `docs/superpowers/plans/2026-12-03-etapa2-bloco1.md`; operação SMTP e reprocessamento em README.md. “Notificado” significa aceite SMTP; queda após aceite e antes de commit pode duplicar em recuperação. Testes não comprovam entrega externa, credenciais reais ou disponibilidade do provedor. SMTP não configurado nesta instância; nenhum e-mail externo foi enviado. Etapa 1 permanece fechada; os registros abaixo são históricos.
+
 
 ## Etapa 1 FECHADA — 03/12/2026 (Manaus)
 

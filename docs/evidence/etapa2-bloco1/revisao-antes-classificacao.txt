@@ -1,0 +1,28 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________ test_503_long_retry_after_remains_critical __________________
+
+job = UUID('efa79673-ee70-48a8-a4a6-aec3db8869bf')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faab45edf10>
+
+    @pytest.mark.asyncio
+    async def test_503_long_retry_after_remains_critical(job, monkeypatch):
+        monkeypatch.setattr('app.ingestion.LOCK', LOCK + 13)
+        conn = engine.connect()
+        conn.execute(text('SELECT pg_advisory_lock(:k)'), {'k': LOCK + 13})
+        async def get(self, url, **kwargs):
+            return httpx.Response(503, headers={'Retry-After': '3600'}, request=httpx.Request('GET', url))
+        monkeypatch.setattr(httpx.AsyncClient, 'get', get)
+        await run_ingestion(job, 'ZZ', date(2025, 1, 1), date(2025, 1, 1), conn)
+        with engine.connect() as c:
+            row = c.execute(text('SELECT erro_tipo,proxima_tentativa_em FROM ingestao_tarefas WHERE job_id=:id'), {'id': job}).one()
+>           assert row.erro_tipo == 'upstream_5xx'
+E           AssertionError: assert 'rate_limit' == 'upstream_5xx'
+E
+E             - upstream_5xx
+E             + rate_limit
+
+backend/tests/test_tasks.py:129: AssertionError
+=========================== short test summary info ============================
+FAILED backend/tests/test_tasks.py::test_503_long_retry_after_remains_critical
+1 failed in 0.45s
